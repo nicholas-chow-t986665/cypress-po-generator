@@ -1,0 +1,22 @@
+{
+  "repoPath": "/Users/T986665/src/chr-backend",
+  "paths": {
+    "vue": [
+      "app/javascript/desktop/components",
+      "app/javascript/components"
+    ],
+    "react": [
+      "app/javascript/react/components",
+      "src/components"
+    ],
+    "coffee": [
+      "app/assets/javascripts/desktop/sections",
+      "app/assets/javascripts/desktop/components"
+    ]
+  },
+  "extensions": {
+    "vue": [".vue"],
+    "react": [".jsx", ".tsx", ".js", ".ts"],
+    "coffee": [".coffee"]
+  }
+}

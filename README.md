@@ -1,17 +1,15 @@
 # Cypress Page Object Generator
 
-An MCP server for automatically generating Cypress page objects from frontend components. This tool analyzes your Vue, React, or CoffeeScript components and generates well-structured page objects to use in your Cypress tests. It can also modify existing page objects to add new methods without losing your custom changes.
+An MCP server for automatically generating helper methods for Cypress page objects based on DOM structure and application behavior. This tool analyzes your application's DOM structure and code to generate intelligent, feature-aware page object methods.
 
 ## Features
 
-- Automatic extraction of selectors from various component types (Vue, React, CoffeeScript)
-- Support for simultaneous detection and analysis of both Vue and CoffeeScript files in auto mode
-- Intelligent matching of component files with different naming conventions
-- Generation of Cypress page object classes with proper methods and getters
+- Generate intelligent helper methods by analyzing both DOM structure and application code
+- Create feature-aware page objects that understand application behavior
 - Ability to modify existing page objects by adding new methods without overwriting custom code
 - Support for different repository structures via configuration
 - Repository-agnostic design that works with any project
-- Intelligent analysis of component structure
+- Intelligent analysis of DOM structure and application behavior
 
 ## Installation
 
@@ -66,21 +64,21 @@ Once installed, you can use the page object generator through the Claude interfa
 
 ### MCP Server Integration
 
-The Cypress Page Object Generator provides a Model Context Protocol (MCP) server that Claude can use to analyze components and generate page objects. The MCP server exposes the following tools:
+The Cypress Page Object Generator provides a Model Context Protocol (MCP) server that Claude can use to analyze DOM structure and generate intelligent helper methods for page objects. The MCP server exposes the following tools:
 
-- **Tool name**: `generate_page_object`
-- **Server name**: `cypress-po-generator`
 - **Tool name**: `modify_page_object`
 - **Server name**: `cypress-po-generator`
+- **Tool name**: `create_page_object`
+- **Server name**: `cypress-po-generator`
 
-### Using the Page Object Generator
+### Using the Page Object Creator
 
-You can use the page object generator in two ways:
+The page object creator allows you to create intelligent page objects with helper methods by analyzing both the DOM structure and the application code. This creates more feature-aware page objects that better match how your application works.
 
 1. **Natural language request**:
 
 ```
-I want to generate a page object for the PatientChart component in the patient category
+I want to generate helper methods for the ListArea page object using the DOM structure and feature description
 ```
 
 2. **Direct MCP tool usage**:
@@ -88,103 +86,45 @@ I want to generate a page object for the PatientChart component in the patient c
 ```
 <use_mcp_tool>
 <server_name>cypress-po-generator</server_name>
-<tool_name>generate_page_object</tool_name>
+<tool_name>create_page_object</tool_name>
 <arguments>
 {
-  "componentName": "PatientChart",
-  "componentType": "vue",
-  "category": "patient",
-  "additionalContext": "This component displays patient information and medical records."
+  "pageObjectClassName": "ListArea",
+  "domStructure": "<div class=\"list-area\">...</div>",
+  "pageObjectPath": "/Users/username/src/project/spec/e2e/cypress/support/page-objects/list-area.ts",
+  "featureDescription": "This component displays lists of virtual encounters and opened patient charts. Users can toggle between different views and interact with list items.",
+  "appPath": "/path/to/application/code"
 }
 </arguments>
 </use_mcp_tool>
 ```
 
+> **Important:** The tool adds a new class to the existing file rather than modifying the existing class. This preserves all existing code while adding new functionality.
+
+The generated helper methods include:
+- Methods for working with lists (checking if they're empty, getting items, etc.)
+- Methods for toggling visibility of elements
+- Methods for verifying element states
+- Methods based on the application's data structures
+- Methods that align with actual application behavior
+
 ### Getting Claude to Use the Tools
 
 When using natural language prompts, you may need to be more explicit to get Claude to use the right tool. Here are some tips:
-
-#### For generating page objects:
-```
-Please use the cypress-po-generator MCP server's generate_page_object tool to create a page object for the PatientChart component.
-```
 
 #### For modifying page objects:
 ```
 Please use the cypress-po-generator MCP server's modify_page_object tool to update the existing InboxFilterDialog page object with new methods.
 ```
 
+#### For creating page objects:
+```
+Please use the cypress-po-generator MCP server's create_page_object tool to create intelligent helper methods for the ListArea page object based on this DOM structure and feature description.
+```
+
 Being explicit about wanting to use the MCP tool in your prompt increases the chance that Claude will use the tool directly rather than trying to write code itself.
-
-### Using the Page Object Modifier
-
-The page object modifier allows you to update existing page objects with new methods, rather than generating them from scratch. This is useful when you want to add selectors for new elements without losing any custom code you've added to your page objects.
-
-**Important:** When asking Claude to modify an existing page object, be explicit that you want to use the MCP tool:
-```
-Please use the cypress-po-generator MCP server's modify_page_object tool to update the InboxFilterDialog page object with methods for selecting read/unread options from the dropdown.
-```
-
-1. **Natural language request**:
-
-```
-I want to modify the existing PatientChart page object to add methods for the new filter buttons that were added to the component
-```
-
-2. **Direct MCP tool usage**:
-
-```
-<use_mcp_tool>
-<server_name>cypress-po-generator</server_name>
-<tool_name>modify_page_object</tool_name>
-<arguments>
-{
-  "pageObjectClassName": "PatientChart",
-  "componentName": "PatientChart",
-  "pageObjectPath": "spec/e2e/cypress/support/page-objects/patient/patient-chart.ts",
-  "componentType": "vue",
-  "additionalContext": "Need to add methods for the new filter buttons"
-}
-</arguments>
-</use_mcp_tool>
-```
-
-The tool will:
-1. Find the existing page object file (or use the provided path)
-2. Parse the file to understand its structure and existing methods
-3. Analyze the component to find selectors
-4. Generate new methods only for selectors that don't already have methods
-5. Add the new methods to the existing page object file while preserving all existing code
 
 ### Tool Parameters
-
-### Getting Claude to Use the Tools
-
-When using natural language prompts, you may need to be more explicit to get Claude to use the right tool. Here are some tips:
-
-#### For generating page objects:
-```
-Please use the cypress-po-generator MCP server's generate_page_object tool to create a page object for the PatientChart component.
-```
-
-#### For modifying page objects:
-```
-Please use the cypress-po-generator MCP server's modify_page_object tool to update the existing InboxFilterDialog page object with new methods.
-```
-
-Being explicit about wanting to use the MCP tool in your prompt increases the chance that Claude will use the tool directly rather than trying to write code itself.
-
-#### generate_page_object
-
-The `generate_page_object` tool takes the following parameters:
-
-- `componentName`: The name of the component to analyze (e.g., 'Dialog', 'PatientChart')
-- `outputPath` (optional): Path where the page object should be saved
-- `componentType` (optional): Type of component ('vue', 'react', 'coffee', or 'auto' for auto-detect)
-- `category` (optional): Category for organizing page objects (e.g., 'common', 'patient', 'admin')
-- `additionalContext` (optional): Any additional context about the component to help with generation
-
-Claude will analyze the component and generate a Cypress page object that you can use in your tests. If `outputPath` is provided, the tool will also save the page object to the specified file.
 
 #### modify_page_object
 
@@ -192,22 +132,54 @@ The `modify_page_object` tool takes the following parameters:
 
 - `pageObjectClassName`: Name of the page object class to modify
 - `componentName`: Name of the component to analyze for new methods
-- `pageObjectPath` (optional): Path to the page object file (will try to find it automatically if not provided)
+- `pageObjectPath` (optional but strongly recommended): Path to the page object file (e.g., 'spec/e2e/cypress/support/page-objects/inbox/new-filter-header.ts')
 - `componentType` (optional): Type of component ('vue', 'react', 'coffee', or 'auto' for auto-detect)
 - `additionalContext` (optional): Any additional context about the component to help with generation
 
 If `pageObjectPath` is not provided, the tool will attempt to find the page object file based on the class name in the default page objects directory.
+
+#### create_page_object
+
+The `create_page_object` tool takes the following parameters:
+
+- `pageObjectClassName`: Name of the page object class to create
+- `domStructure`: HTML string representing the DOM structure
+- `pageObjectPath` (optional but strongly recommended): Path to the page object file (e.g., 'spec/e2e/cypress/support/page-objects/inbox/new-filter-header.ts')
+- `featureDescription`: Description of the feature to help analyze the application behavior
+- `appPath` (optional): Path to the application code (if different from repository path)
+
+> **Important:** While the `pageObjectPath` parameter is technically optional, it is strongly recommended to provide the full path to ensure that the correct page object file is created or modified. The automatic file finding may not work reliably across complex directory structures.
+
+This tool uses a combination of DOM analysis and code analysis to create intelligent page objects with helper methods that are aware of the application's behavior. It examines the DOM structure to understand UI elements and their relationships, while also analyzing relevant application code to understand how the feature works.
+
+### Example Configuration
+
+Here's an example of how to use the `create_page_object` tool with a complete configuration:
+
+```
+<use_mcp_tool>
+<server_name>cypress-po-generator</server_name>
+<tool_name>create_page_object</tool_name>
+<arguments>
+{
+  "pageObjectClassName": "UserProfilePage",
+  "domStructure": "<div class=\"user-profile\"><header class=\"profile-header\"><h1 class=\"user-name\">John Doe</h1><div class=\"user-role\">Administrator</div></header><section class=\"profile-details\"><div class=\"profile-field\"><label>Email:</label><span>john.doe@example.com</span></div><div class=\"profile-field\"><label>Phone:</label><span>+1 555-123-4567</span></div></section><nav class=\"profile-actions\"><button class=\"edit-profile\">Edit Profile</button><button class=\"change-password\">Change Password</button><button class=\"manage-permissions\">Manage Permissions</button></nav></div>",
+  "pageObjectPath": "/Users/username/src/project/cypress/support/page-objects/user-profile-page.ts",
+  "featureDescription": "This is the user profile page where administrators can view and edit user information, change passwords, and manage user permissions. Users can navigate between different sections of their profile and modify various settings."
+}
+</arguments>
+</use_mcp_tool>
+```
+
+This configuration will create a page object with intelligent helper methods for a user profile page, including methods to interact with the edit profile button, check user information, and navigate through the profile sections.
 
 ## Configuration
 
 The generator can be configured to work with different repository structures by creating a `.cypress-po-generator.json` file in your repository root. This allows you to customize:
 
 - The repository path (required) - absolute path to your repository root
-- Where to look for components of different types
-- Which file extensions to consider
-- Custom selector patterns to look for
 
-**Important:** You must specify the repository path in the configuration file. Page objects will be generated in the `spec/e2e/cypress/support/page-objects` directory within your repository by default. You can organize them into subdirectories by using the `category` parameter.
+**Important:** You must specify the repository path in the configuration file.
 
 ### Configuration File Location
 
@@ -216,191 +188,119 @@ The tool looks for the configuration file in the following locations, in order:
 1. The current working directory (`.cypress-po-generator.json`)
 2. The directory where the Cypress Page Object Generator is installed (where the MCP server is running from)
 
-This allows you to use the tool in different contexts:
-
-- When working directly in a repository, place the config file in that repository's root
-- When working across multiple repositories, place the config file in the Cypress Page Object Generator's directory
-
-### Configuration Error Handling
-
-The tool now provides better error handling for configuration issues:
-
-- If the configuration file is missing, the tool will look for a test component in the current directory
-- Clear error messages are displayed when the repository path is not defined
-- Guidance is provided on how to create a proper configuration file
-- Test files in the current directory can be used for testing even without a full repository setup
-
 ### Example Configuration
 
 ```json
 {
-  "repoPath": "/Users/username/src/chr-backend",
-  "paths": {
-    "vue": [
-      "custom/path/to/vue/components"
-    ],
-    "react": [
-      "custom/path/to/react/components"
-    ],
-    "coffee": [
-      "custom/path/to/coffee/components"
-    ]
-  },
-  "extensions": {
-    "vue": [".vue"],
-    "react": [".jsx", ".tsx", ".js"],
-    "coffee": [".coffee"]
-  },
-  "selectorPatterns": {
-    "customAttribute": "\\[custom-attr=\\"([^\\"]*)\\"\\"\\]"
-  }
+  "repoPath": "/Users/username/src/chr-backend"
 }
 ```
 
 ## How It Works
 
-1. The tool recursively scans your entire repository to find component files, skipping common directories like node_modules and .git
-2. It extracts selectors, IDs, data attributes, and other relevant information
-3. Based on the analysis, it generates a Cypress page object class with:
-   - Getters for all identified elements
-   - Click methods for interactive elements
-   - Verification methods
-   - Proper TypeScript typing
-4. When using the modify_page_object tool, it:
+1. When using the modify_page_object tool, it:
    - Finds the existing page object file
    - Parses the file to identify existing methods
    - Generates only new methods that don't already exist
    - Adds the new methods to the file while preserving existing code
-4. If an output path is specified, it saves the generated page object to that location
+2. When using the create_page_object tool, it:
+   - Analyzes both the DOM structure and application code
+   - Identifies UI patterns and component behaviors
+   - Generates intelligent helper methods that match application behavior
+   - Adds a new class with the helper methods to the existing file
+3. If an output path is specified, it saves the generated page object to that location
    - Directory structure is automatically created if it doesn't exist
    - Output path defaults to `spec/e2e/cypress/support/page-objects` in your repository
 
 The tool handles:
-- Duplicate method names by adding numeric suffixes
-- Special characters in attribute values
-- Different component types (Vue, React, CoffeeScript)
-- Auto-detection of component type if not specified (now supports detecting both Vue and CoffeeScript simultaneously)
-- Intelligent matching of component files with different naming conventions (camelCase, snake_case, kebab-case)
-- Files located anywhere in the repository (not just in predefined paths)
 - Preserving custom code when modifying existing page objects
+- Analyzing DOM structure and application behavior to create intelligent helper methods
+- Understanding UI patterns and generating appropriate helper methods
 
-## Example Generated Page Object
+## Example Helper Methods Class
 
-Here's an example of a page object that might be generated:
+Here's an example of a helper methods class that might be generated and appended to your page object file:
 
 ```typescript
 /**
- * Page object for PatientChart component
+ * Helper methods for ListArea component
  */
-export class PatientChart {
+export class ListArea {
   /**
    * Gets the main component element
    * @returns {Cypress.Chainable}
    */
   get(): Cypress.Chainable {
-    return cy.get('.patient-chart');
+    return cy.get('[data-component-debug="ListArea"], [data-testid="listarea"], .listarea, #listarea');
   }
   
   /**
-   * Gets element with ID patient-info
+   * Gets the items in the "Active Virtual Visits" list
    * @returns {Cypress.Chainable}
    */
-  patientInfo(): Cypress.Chainable {
-    return this.get().find('#patient-info');
+  getActiveVirtualVisitsItems(): Cypress.Chainable {
+    return this.get().contains("Active Virtual Visits").closest('.respondent-list').find('.item-list > li');
   }
-
+  
   /**
-   * Gets element with data-testid="action-buttons"
-   * @returns {Cypress.Chainable}
+   * Checks if the "Active Virtual Visits" list is empty
+   * @returns {Cypress.Chainable<boolean>}
    */
-  actionButtons(): Cypress.Chainable {
-    return this.get().find('[data-testid="action-buttons"]');
+  isActiveVirtualVisitsEmpty(): Cypress.Chainable<boolean> {
+    return this.get().contains("Active Virtual Visits")
+      .closest('.respondent-list')
+      .find('.item-list > li')
+      .should('have.length.gte', 0)
+      .then($items => $items.length === 0);
   }
-
+  
   /**
-   * Clicks on the PatientChart component
-   * @returns {this} - For chaining
+   * Gets all items from a specific list
+   * @param {string} listTitle - Title of the list to get items from
+   * @returns {Cypress.Chainable} - List items
    */
-  click(): this {
-    this.get().click();
-    return this;
-  }
-
-  /**
-   * Clicks on element with ID patient-info
-   * @returns {this} - For chaining
-   */
-  clickPatientInfo(): this {
-    this.patientInfo().click();
-    return this;
-  }
-
-  /**
-   * Verifies that the PatientChart component is visible
-   * @returns {this} - For chaining
-   */
-  verifyVisible(): this {
-    this.get().should('be.visible');
-    return this;
+  getListItems(listTitle: string): Cypress.Chainable {
+    return this.get().contains(listTitle).closest('.respondent-list').find('.item-list > li');
   }
 }
 ```
 
 ## Using With Different Repositories
 
-The tool is designed to work with various repository structures. Here's how to use it with different setups:
-
-### Vue.js Projects
-
-For Vue.js projects, the tool looks for `.vue` files in common locations. If your components are in a non-standard location, configure the paths in your `.cypress-po-generator.json` file.
-
-### React Projects
-
-For React projects, the tool looks for `.jsx`, `.tsx`, `.js`, and `.ts` files in common React component directories. It extracts data attributes commonly used for testing.
-
-### Ruby on Rails + CoffeeScript Projects
-
-For Rails projects with CoffeeScript, the tool looks in standard asset directories. It understands jQuery selectors and CoffeeScript's syntax patterns. The tool now supports analyzing both Vue and CoffeeScript files simultaneously when using the "auto" detection mode.
+The tool is designed to work with various repository structures. All you need to do is specify the `repoPath` in your `.cypress-po-generator.json` file.
 
 ## Advanced Usage
 
-### Modifying Existing Page Objects
+### Create Page Objects for DOM Structures
 
-The modify_page_object tool is particularly useful in CI/CD pipelines or when components are frequently updated with new elements. Instead of regenerating the entire page object (and potentially losing custom methods), you can use this tool to add only what's new.
-
-#### Example: Adding new methods to an existing page object
+The create_page_object tool is particularly useful when you have a DOM structure and want to create page object methods that intelligently interact with it. For example:
 
 ```
 <use_mcp_tool>
 <server_name>cypress-po-generator</server_name>
-<tool_name>modify_page_object</tool_name>
+<tool_name>create_page_object</tool_name>
 <arguments>
 {
-  "pageObjectClassName": "InboxFilterDialog",
-  "componentName": "InboxFilterDialog",
-  "componentType": "auto",
-  "additionalContext": "Need to add selectors for the new filter options in the dialog"
+  "pageObjectClassName": "ListArea",
+  "domStructure": "<div class=\"list-area\"><div class=\"virtual-encounters-wrap\">...</div></div>",
+  "pageObjectPath": "/Users/username/src/project/spec/e2e/cypress/support/page-objects/list-area.ts",
+  "featureDescription": "This component displays lists of virtual encounters and opened patient charts. Users can toggle between different views and interact with list items."
 }
 </arguments>
 </use_mcp_tool>
 ```
 
 The tool will:
-1. Search for the InboxFilterDialog page object file in your page objects directory
-2. Analyze the InboxFilterDialog component (looking for both Vue and CoffeeScript files)
-3. Generate methods for any new elements found in the component
-4. Add those methods to the existing page object file
+1. Find the page object file (preferably using the provided pageObjectPath)
+2. Analyze the DOM structure to identify UI patterns like lists, toggleable elements, and navigation components
+3. Analyze code relevant to the feature description to understand application behavior
+4. Generate helper methods like `getActiveVisitsItems()`, `isListEmpty()`, `toggleListVisibility()`, etc.
+5. Add these methods as a new class to the existing file (rather than modifying the existing class)
 
-### Improved Component File Matching
-
-The tool now has enhanced file matching capabilities to find related component files even when they use different naming conventions. For example, when looking for "InboxViewComponent", it can find files like:
-
-- inbox_view_component.vue
-- inbox-view.coffee
-- inboxView.jsx
-- inbox_filter_dialog_view.coffee (contextual matching)
-
-This makes it more effective at finding all relevant files in a large repository with mixed naming conventions.
+> **Best Practice:** Always provide the full path to the page object file in the `pageObjectPath` parameter to ensure the tool modifies the correct file. For example:
+> ```
+> "pageObjectPath": "/Users/username/src/chr-backend/spec/e2e/cypress/support/page-objects/inbox/new-filter-header.ts"
+> ```
 
 ## Contributing
 
